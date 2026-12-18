@@ -475,6 +475,29 @@ final class TrialViewModel: ObservableObject {
         }
     }
 
+    func handleSpeakURL(_ url: URL) {
+        guard url.scheme == "irodori", url.host == "speak" else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ name: String) -> String? {
+            items.first { $0.name == name }?.value
+        }
+        guard let spoken = value("text")?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !spoken.isEmpty else { return }
+        text = String(spoken.prefix(500))
+        if let styleValue = value("style") { style = styleValue }
+        if let seedValue = value("seed"), UInt32(seedValue) != nil { seed = seedValue }
+        guard value("speak") != "0" else { return }
+        if busy {
+            status = "処理中です。終わったら合成ボタンを押してください。"
+            return
+        }
+        guard ready else {
+            alert = AlertMessage(text: "モデルがまだ準備できていません。モデルをダウンロードしてからもう一度開いてください。")
+            return
+        }
+        synthesize()
+    }
+
     func importReference(_ url: URL) {
         run("参照音声を登録中…") {
             let (item, clipped) = try await self.engine.importReference(from: url)
